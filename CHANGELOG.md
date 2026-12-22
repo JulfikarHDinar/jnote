@@ -2,6 +2,17 @@
 
 All notable changes to jNote are listed here. Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- Settings > Automatic backup can now go on with a past backup file. After a reinstall, or on a new phone, choose **A past backup file** and pick the old one: its notes come back, and jNote keeps saving to that same file.
+- If automatic backup stops working, jNote says so when you open it.
+
+### Fixed
+- Turning backup on with an old backup file replaced the notes in it. jNote now offers to add them first, and leaves files alone that aren't jNote backups.
+- Leaving jNote with Back didn't write the backup until the next time you opened it, and lost a half-typed note. Both are now saved, as when you leave with Home.
+- A note pasted with unusual line breaks, as some web pages have, was left out when you imported it from a file.
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
@@ -27,5 +38,6 @@ First public release.
 - Unsent text in the typing bar and the widget's card is kept as a draft.
 - Works fully offline: no account, no ads, no tracking and no internet permission.
 
+[1.2.0]: https://github.com/JulfikarHDinar/jnote/releases/tag/v1.2.0
 [1.1.0]: https://github.com/JulfikarHDinar/jnote/releases/tag/v1.1.0
 [1.0.0]: https://github.com/JulfikarHDinar/jnote/releases/tag/v1.0.0

@@ -20,7 +20,7 @@ import 'dates.dart';
 const _indent = '      ';
 
 final _dayLine = RegExp(r'^(?:[A-Za-z]{3},? )?(\d{1,2}) ([A-Za-z]{3}) (\d{4})$');
-final _noteStart = RegExp(r'^(\d{1,2}):(\d{2}) (.+)$');
+final _noteStart = RegExp(r'^(\d{1,2}):(\d{2}) (.+)$', dotAll: true); // pasted text can hold other line breaks (U+2028)
 
 /// The text for the export screen, in the format above.
 String buildExportText(List<Note> notes) {

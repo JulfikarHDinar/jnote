@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jnote/data/note.dart';
@@ -144,6 +145,7 @@ void main() {
     await settle(tester);
     expect(find.text('Google Drive'), findsOneWidget);
     expect(find.text('This phone'), findsOneWidget);
+    expect(find.text('A past backup file'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await settle(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
@@ -221,8 +223,22 @@ void main() {
     const dir = '/data/data/com.jnote.app/cache/exports';
     final file = File('$dir/${Backup.fileName}');
     Directory(dir).createSync(recursive: true);
-    file.writeAsStringSync('old backup line\n' * 5000); // longer than the new one
-    await Backup.start('content://com.jnote.app.files/exports/${Backup.fileName}');
+    const uri = 'content://com.jnote.app.files/exports/${Backup.fileName}';
+    file.writeAsStringSync('Shopping\nmilk');
+    expect(await Backup.newNotes(uri, past: true), isNull); // not a jNote backup
+    file.writeAsStringSync(''); // just made on the save screen
+    expect(await Backup.newNotes(uri, past: false), isEmpty);
+
+    // A backup from before a reinstall: its notes come back once, and the first write keeps them.
+    file.writeAsStringSync('Wed, 7 Jan 2026\n07:00 From the past backup\n${'      and more of it\n' * 5000}'); // longer than the new one
+    final back = await NotesDb.insertAll((await Backup.newNotes(uri, past: true))!);
+    expect(back.single.text, startsWith('From the past backup\nand more of it'));
+    expect(await Backup.newNotes(uri, past: true), isEmpty);
+    await Backup.start(uri);
+    expect(await Backup.run(), greaterThan(0));
+    expect(file.readAsStringSync(), contains('07:00 From the past backup'));
+    await NotesDb.deleteAll(back);
+
     addTearDown(() async {
       await Backup.stop();
       if (file.existsSync()) file.deleteSync();
@@ -248,8 +264,10 @@ void main() {
     expect(file.readAsStringSync(), isNot(contains('Backup leaver')));
     expect(parseNotesText(file.readAsStringSync()).skipped, 0); // Import reads it back
 
-    // A file it can't write any more is reported, not thrown.
-    await Backup.start('content://com.jnote.app.files/missing/${Backup.fileName}');
+    // A file it can't write any more is reported, not thrown; a past backup it can't read is never taken for empty.
+    const missing = 'content://com.jnote.app.files/missing/${Backup.fileName}';
+    await expectLater(Backup.newNotes(missing, past: true), throwsA(isA<PlatformException>()));
+    await Backup.start(missing);
     expect(await Backup.run(force: true), isNull);
     expect(await NotesDb.pref(Backup.failedKey), '1');
     await NotesDb.delete(keep);

@@ -150,7 +150,7 @@ Why "No" is correct:
 - Google defines "collect" as sending data off the device. jNote never does that. Data processed only on the device is out of scope.
 - Share is a user-initiated transfer to an app the user picks. Google's rules exempt that from "sharing".
 - Cloud backup is switched off for jNote's data.
-- Automatic backup writes to a file the user picks with Android's save screen. jNote never receives that data, and Google Drive uploads it to the user's own account.
+- Automatic backup writes to a file the user picks with Android's save screen or, for a past backup, its file picker. What that file already holds is read once, before the first write, so no notes are lost. jNote never receives that data, and Google Drive uploads it to the user's own account.
 
 ### Play Console: other declarations
 

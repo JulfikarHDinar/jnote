@@ -34,7 +34,7 @@
 - **Reminders that ring** until you answer them, with Snooze 10 min and Dismiss. They survive restarts.
 - **Export** any days as plain text: copy, share or save as a file.
 - **Import** a saved file on another phone. Notes already there are skipped.
-- **Automatic backup,** if you want it: to Google Drive or a folder on your phone.
+- **Automatic backup,** if you want it: to Google Drive or a folder on your phone. After a reinstall, pick the same file and go on.
 - **Six themes:** three dark, three light.
 - **Private and light:** offline, no account, no ads, no tracking. Nothing runs in the background unless a reminder is set.
 
@@ -50,7 +50,7 @@
 
 - **Notes belong to days.** jNote opens on today. The widget always writes to today; the calendar opens any other day.
 - **Reminders** use Android's alarm service. jNote asks for notification permission only when you set your first reminder. While a reminder rings, a small foreground service plays the sound, so it keeps ringing until you answer it.
-- **Automatic backup** is off until you turn it on. When your notes change, leaving the app writes them all to one text file on Google Drive or in a folder you pick. Import notes restores it.
+- **Automatic backup** is off until you turn it on. When your notes change, leaving the app writes them all to one text file on Google Drive or in a folder you pick. After a reinstall or on a new phone, choose that past backup file: your notes come back, and backup goes on in the same file.
 - **One text format** for export and import, so notes move between phones exactly:
 
   ```

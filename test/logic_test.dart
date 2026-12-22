@@ -94,6 +94,12 @@ void main() {
       final parsed = parseNotesText('Mon, 12 Oct 2026\n10:00 Plan\n      Tue, 13 Oct 2026\n      11:30 call Rina');
       expect(show(parsed.notes), show([at(20261012, '10:00', 'Plan\nTue, 13 Oct 2026\n11:30 call Rina')]));
     });
+    test('a note pasted with other line breaks comes back', () {
+      const text = 'From a web page\u2028next line\rlast';
+      final parsed = parseNotesText(buildExportText([at(20261012, '08:42', text)]));
+      expect(parsed.skipped, 0);
+      expect(parsed.notes.single.text, text);
+    });
     test('counts the lines it cannot read and never guesses their day', () {
       final parsed = parseNotesText([
         'My notes', // before any date

@@ -24,6 +24,8 @@ const _privacy =
 
 const _releases = 'https://github.com/JulfikarHDinar/jnote/releases/latest';
 
+enum _BackupPlace { drive, phone, past }
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -72,11 +74,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// Asks where to keep the backup, lets the user pick the file there, and backs up at once.
+  /// Asks where to keep the backup, lets the user pick the file there, brings back the notes it already
+  /// holds, and backs up at once.
   Future<void> _startBackup() async {
+    final messenger = ScaffoldMessenger.of(context);
     final hasDrive = await Native.hasDrive();
     if (!mounted) return;
-    final drive = await showDialog<bool>(
+    final place = await showDialog<_BackupPlace>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Where should the backup go?'),
@@ -87,10 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Whenever your notes change, jNote saves them all to one text file there. '
-                'To restore, use Import notes and pick that file.',
-              ),
+              child: Text('Whenever your notes change, jNote saves them all to one text file there.'),
             ),
             ListTile(
               leading: const Icon(Icons.add_to_drive),
@@ -101,31 +102,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : 'Install the Google Drive app and sign in first',
               ),
               enabled: hasDrive,
-              onTap: () => Navigator.pop(c, true),
+              onTap: () => Navigator.pop(c, _BackupPlace.drive),
             ),
             ListTile(
               leading: const Icon(Icons.phone_android),
               title: const Text('This phone'),
               subtitle: const Text('A folder you choose. Works offline.'),
-              onTap: () => Navigator.pop(c, false),
+              onTap: () => Navigator.pop(c, _BackupPlace.phone),
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('A past backup file'),
+              subtitle: const Text('Brings its notes back and goes on with the same file'),
+              onTap: () => Navigator.pop(c, _BackupPlace.past),
             ),
           ],
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel'))],
       ),
     );
-    if (drive == null) return;
-    final String? uri;
+    if (place == null) return;
+    final past = place == _BackupPlace.past;
+    String? uri;
     try {
-      uri = await Native.pickBackup(drive: drive, name: Backup.fileName);
+      uri = await Native.pickBackup(drive: place == _BackupPlace.drive, past: past, name: Backup.fileName);
+      if (uri == null) return;
+      final fresh = await Backup.newNotes(uri, past: past);
+      if (fresh == null) {
+        await Native.releaseBackup(uri);
+        showSnack(messenger, "That file isn't a jNote backup, so it was left as it is. Choose another file.");
+        return;
+      }
+      if (fresh.isNotEmpty) {
+        final add = mounted ? await _confirmAdd(fresh.length) : null;
+        if (add == null) return await Native.releaseBackup(uri);
+        if (add) await NotesDb.insertAll(fresh);
+      }
     } on PlatformException {
-      if (mounted) showSnack(ScaffoldMessenger.of(context), "Couldn't use that file. Please choose another place.");
+      if (uri != null) await Native.releaseBackup(uri);
+      showSnack(messenger, "Couldn't use that file. Please choose another place.");
       return;
     }
-    if (uri == null) return;
     await Backup.start(uri);
     await _backupNow();
   }
+
+  /// The picked backup file holds [count] notes that aren't in jNote. True: add them, false: leave them out, null: stop.
+  Future<bool?> _confirmAdd(int count) => showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Add ${_notes(count)} from this file?'),
+          content: Text(
+            '${count == 1 ? "It isn't" : "They aren't"} in jNote now. If you leave '
+            '${count == 1 ? 'it' : 'them'} out, the next backup removes ${count == 1 ? 'it' : 'them'} from the file too.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Leave out')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add')),
+          ],
+        ),
+      );
 
   Future<void> _stopBackup() async {
     final messenger = ScaffoldMessenger.of(context);

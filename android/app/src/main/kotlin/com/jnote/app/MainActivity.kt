@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -118,11 +119,13 @@ class MainActivity : FlutterActivity() {
                     "hasDrive" -> result.success(
                         try { packageManager.getPackageInfo(DRIVE, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
                     )
-                    // The backup file: Android's save screen, then a lasting right to rewrite that one file.
+                    // The backup file: Android's save screen (or its file picker, for a past backup), then a lasting right to
+                    // rewrite that one file.
                     "pickBackup" -> pickFile(
                         result,
-                        Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+                        (if (call.argument<Boolean>("past") == true) Intent(Intent.ACTION_OPEN_DOCUMENT).setType("text/*")
+                        else Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").putExtra(Intent.EXTRA_TITLE, call.argument<String>("name")))
+                            .addCategory(Intent.CATEGORY_OPENABLE)
                             .putExtra("android.provider.extra.SHOW_ADVANCED", true) // lists the phone's storage on older Androids
                             .apply {
                                 if (call.argument<Boolean>("drive") != true) putExtra(
@@ -132,17 +135,12 @@ class MainActivity : FlutterActivity() {
                             },
                         REQUEST_BACKUP
                     )
-                    "writeBackup" -> {
-                        val uri = Uri.parse(call.argument<String>("uri"))
-                        val text = call.argument<String>("text") ?: ""
-                        Thread {
-                            try {
-                                writeText(uri, text)
-                                runOnUiThread { result.success(true) }
-                            } catch (e: Exception) {
-                                runOnUiThread { result.error("io", e.message, null) }
-                            }
-                        }.start()
+                    "readBackup" -> inBackground(result) {
+                        readBackup(Uri.parse(call.argument<String>("uri")), past = call.argument<Boolean>("past") == true)
+                    }
+                    "writeBackup" -> inBackground(result) {
+                        writeText(Uri.parse(call.argument<String>("uri")), call.argument<String>("text") ?: "")
+                        true
                     }
                     "releaseBackup" -> {
                         try {
@@ -163,6 +161,10 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
         if (running === channel) running = null
     }
+
+    // Back on the first screen leaves jNote as Home does. Closing it instead cut off the last save: the automatic backup
+    // and the draft in the typing bar.
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(false)
 
     // A reminder notification tapped while the app is already open.
     override fun onNewIntent(intent: Intent) {
@@ -266,19 +268,40 @@ class MainActivity : FlutterActivity() {
                 textToSave = null
                 val uri = data?.data
                 if (resultCode != RESULT_OK || uri == null) return result.success(null) // cancelled
-                // Off the main thread: the file may live on a slow or network-backed provider.
-                Thread {
-                    try {
-                        val value: Any = if (requestCode == REQUEST_OPEN) readText(uri) else {
-                            writeText(uri, text ?: "")
-                            true
-                        }
-                        runOnUiThread { result.success(value) }
-                    } catch (e: Exception) {
-                        runOnUiThread { result.error(if (e.message == TOO_LARGE) TOO_LARGE else "io", e.message, null) }
+                inBackground(result) {
+                    if (requestCode == REQUEST_OPEN) readText(uri) else {
+                        writeText(uri, text ?: "")
+                        true
                     }
-                }.start()
+                }
             }
+        }
+    }
+
+    // Off the main thread: the file may live on a slow or network-backed provider.
+    private fun inBackground(result: MethodChannel.Result, work: () -> Any) {
+        Thread {
+            try {
+                val value = work()
+                runOnUiThread { result.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error(if (e.message == TOO_LARGE) TOO_LARGE else "io", e.message, null) }
+            }
+        }.start()
+    }
+
+    // What the picked file holds now, so turning backup on never overwrites notes unseen. A file just made on the save
+    // screen may not be readable yet (Drive uploads it later): it is empty, unless Android gives it a size.
+    private fun readBackup(uri: Uri, past: Boolean): String {
+        if (past) return readText(uri)
+        val size = contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+        }
+        if (size == 0L) return ""
+        return try {
+            readText(uri)
+        } catch (e: Exception) {
+            if (size == null) "" else throw e
         }
     }
 

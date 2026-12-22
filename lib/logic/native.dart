@@ -58,10 +58,14 @@ class Native {
 
   static Future<bool> hasDrive() async => await _ch.invokeMethod<bool>('hasDrive') ?? false;
 
-  /// Android's save screen for the backup file, opening in Documents unless [drive]:
-  /// the file's content URI, which the app may keep writing, or null when cancelled.
-  static Future<String?> pickBackup({required bool drive, required String name}) =>
-      _ch.invokeMethod<String>('pickBackup', {'drive': drive, 'name': name});
+  /// Android's save screen for the backup file, or its file picker for a [past] one, opening in Documents
+  /// unless [drive]: the file's content URI, which the app may keep writing, or null when cancelled.
+  static Future<String?> pickBackup({required bool drive, required bool past, required String name}) =>
+      _ch.invokeMethod<String>('pickBackup', {'drive': drive, 'past': past, 'name': name});
+
+  /// The text in the picked backup file, empty for a new one. Throws a PlatformException when it can't be read.
+  static Future<String> readBackup(String uri, {required bool past}) async =>
+      await _ch.invokeMethod<String>('readBackup', {'uri': uri, 'past': past}) ?? '';
 
   /// Replaces the backup file's content. Throws a PlatformException when it can't.
   static Future<void> writeBackup(String uri, String text) =>

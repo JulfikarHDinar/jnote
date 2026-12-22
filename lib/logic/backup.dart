@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../data/note.dart';
 import '../data/notes_db.dart';
 import 'export_text.dart';
 import 'native.dart';
@@ -8,7 +9,7 @@ import 'native.dart';
 /// Automatic backup, off unless the user turns it on. When the notes have changed, leaving the
 /// app writes all of them, in the export format, to the one file the user picked: on Google Drive
 /// (the Drive app uploads it, jNote itself has no internet access) or in a folder on the phone.
-/// Import notes restores from it.
+/// After a reinstall or on a new phone, picking that file again brings its notes back and goes on with it.
 class Backup {
   Backup._();
 
@@ -43,6 +44,15 @@ class Backup {
     await NotesDb.setPref(atKey, '${DateTime.now().millisecondsSinceEpoch}');
     await NotesDb.setPref(failedKey, '');
     return notes.length;
+  }
+
+  /// The notes in the picked file that aren't in jNote yet: the first write would lose them. Null when the file holds
+  /// anything else, which must be left alone.
+  static Future<List<Note>?> newNotes(String uri, {required bool past}) async {
+    final parsed = await compute(parseNotesText, await Native.readBackup(uri, past: past));
+    if (parsed.skipped > 0) return null;
+    final span = await NotesDb.daySpan();
+    return notesToAdd(parsed.notes, span == null ? const [] : await NotesDb.notesBetween(span.$1, span.$2));
   }
 
   static Future<void> start(String uri) => NotesDb.setPref(uriKey, uri);

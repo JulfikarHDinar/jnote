@@ -1,6 +1,6 @@
 # jNote privacy policy
 
-Last updated: 20 November 2026
+Last updated: 22 December 2026
 
 jNote is a note-taking app that works fully offline.
 
@@ -8,7 +8,7 @@ jNote is a note-taking app that works fully offline.
 
 **What jNote sends.** Nothing. jNote has no internet access, no account, no ads, no analytics and no tracking. Your notes are never sent to us.
 
-**Automatic backup.** Off unless you turn it on. Then jNote writes your notes to the one file you choose, either in a folder on your phone or on Google Drive. For Google Drive, the Drive app uploads the file to your own Drive account, under Google's privacy policy. jNote never receives a copy. Turning backup off stops it; the backup file stays where it is until you delete it.
+**Automatic backup.** Off unless you turn it on. Then jNote writes your notes to the one file you choose, either in a folder on your phone or on Google Drive. If you choose a past backup file, jNote first reads the notes in it. For Google Drive, the Drive app uploads the file to your own Drive account, under Google's privacy policy. jNote never receives a copy. Turning backup off stops it; the backup file stays where it is until you delete it.
 
 **New phones.** jNote's data is excluded from Android cloud backup. When you set up a new phone, Android can copy your notes across in a direct phone-to-phone transfer, which you control.
 

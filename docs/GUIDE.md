@@ -85,13 +85,15 @@ When you set up a brand-new phone, Android's own **Copy apps & data** step also 
 ## Automatic backup
 
 - **Off until you turn it on.** Without it, your notes never leave the phone unless you export them.
-- **Where:** when you turn it on, choose **Google Drive** or **This phone**. Android's save screen opens: for Drive, open its menu and choose Drive; for the phone, it starts in Documents. jNote keeps writing to that one file, `jnote-backup.txt`.
+- **Where:** when you turn it on, choose **Google Drive**, **This phone** or **A past backup file**. For the first two, Android's save screen opens: for Drive, open its menu and choose Drive; for the phone, it starts in Documents. jNote keeps writing to that one file, `jnote-backup.txt`.
 - **When:** after your notes change, the backup is written as you leave the app. Notes added from the widget are backed up the next time you open and leave jNote. **Back up now** writes it at once.
 - **What:** every note, in the export format. A backup is never replaced by an empty file.
-- **Restore:** **Settings > Import notes**, then pick the backup file. Notes already in jNote are skipped.
+- **After a reinstall or on a new phone:** turn backup on with **A past backup file** and pick the old one, on the phone or on Drive. jNote shows how many notes in it are missing here. Tap **Add** to bring them back; from then on it saves to that same file. **Leave out** drops them from the file at the next backup. Reminders are not part of the text, so set those again.
+- **Restore without turning backup on:** **Settings > Import notes**, then pick the backup file. Notes already in jNote are skipped.
+- **Other files are safe:** a file that holds any other text is refused and left as it is.
 - **Google Drive:** needs the Drive app, signed in. jNote hands the file to Drive, and Drive uploads it when the phone is online. jNote itself has no internet permission.
 - **Turning it off** stops the backups and releases jNote's access to the file. The last backup file stays where it is.
-- **If a backup fails** (the file was deleted or moved, or Drive was signed out), Settings shows **Last backup failed**. Turn backup off and on to choose the file again.
+- **If a backup fails** (the file was deleted or moved, or Drive was signed out), jNote says so the next time you open it, and Settings shows **Last backup failed**. Turn backup off and on to choose the file again.
 
 ## How reminders work
 
@@ -125,7 +127,7 @@ Package visibility: jNote checks only whether Google Drive (`com.google.android.
 Not used:
 - `INTERNET`: only in debug builds, for the Flutter tool.
 - `USE_EXACT_ALARM`: Play allows it only for alarm and calendar apps.
-- Storage permissions: backup and export use Android's save screen.
+- Storage permissions: backup and export use Android's save screen and file picker.
 - Full-screen intent, overlay and wake locks.
 
 Android 13+ also lists `com.jnote.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. AndroidX adds this internal permission to nearly every app; users never see it.

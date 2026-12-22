@@ -9,6 +9,7 @@ import 'logic/settings.dart';
 import 'theme.dart';
 import 'ui/day_screen.dart';
 import 'ui/reminder_permissions.dart';
+import 'ui/settings_screen.dart';
 import 'ui/widgets.dart';
 
 Future<void> main() async {
@@ -41,8 +42,24 @@ class _JNoteAppState extends State<JNoteApp> with WidgetsBindingObserver {
       if (day != null) _openDay(day);
       await Native.resync();
       _warnIfRemindersMuted();
-      Backup.run(); // catches up on notes added from the widget while the app was closed
+      // Catches up on notes added from the widget while the app was closed.
+      if (await Backup.run() == null) _warnBackupFailed();
     });
+  }
+
+  // Otherwise a dead backup is only noticed once it is needed.
+  void _warnBackupFailed() {
+    final messenger = _messenger.currentState;
+    if (messenger == null) return;
+    showSnack(
+      messenger,
+      "Automatic backup isn't working. Choose its file again in Settings.",
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(
+        label: 'Settings',
+        onPressed: () => _nav.currentState?.push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+      ),
+    );
   }
 
   // A reminder that can't show is worse than none: say so once per run, with the fix a tap away.
